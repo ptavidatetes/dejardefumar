@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Libre de Humo</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #10b981, #047857);
+      margin: 0;
+      padding: 12px;
+      min-height: 100vh;
+      color: #1f2937;
+    }
+    .container {
+      max-width: 700px;
+      margin: 0 auto;
+    }
+    h1 {
+      text-align: center;
+      color: white;
+      font-size: 2.1em;
+      margin: 8px 0 5px;
+      text-shadow: 0 3px 15px rgba(0,0,0,0.3);
+    }
+    .subtitle {
+      text-align: center;
+      color: #d1fae5;
+      font-size: 1.1em;
+      margin-bottom: 20px;
+    }
+
+    .nav {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      background: rgba(255,255,255,0.2);
+      padding: 6px;
+      border-radius: 20px;
+    }
+    .nav-btn {
+      flex: 1;
+      padding: 13px 10px;
+      background: white;
+      border: none;
+      border-radius: 16px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      background: #10b981;
+      color: white;
+    }
+
+    .card {
+      background: white;
+      border-radius: 24px;
+      padding: 28px 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+    }
+
+    .big-button {
+      background: #10b981;
+      color: white;
+      font-size: 17px;
+      padding: 18px;
+      border: none;
+      border-radius: 16px;
+      font-weight: bold;
+      width: 100%;
+      margin: 12px 0;
+      box-shadow: 0 6px 15px rgba(16, 185, 129, 0.4);
+    }
+
+    input {
+      width: 100%;
+      padding: 13px 14px;
+      border: 2px solid #34d399;
+      border-radius: 12px;
+      font-size: 16px;
+      margin: 8px 0;
+      box-sizing: border-box;
+    }
+
+    button:not(.nav-btn) {
+      background: #166534;
+      color: white;
+      padding: 15px;
+      font-size: 16px;
+      border-radius: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 8px;
+    }
+
+    .stat {
+      text-align: center;
+      background: #f0fdf4;
+      padding: 16px;
+      border-radius: 16px;
+    }
+    .number {
+      font-size: 30px;
+      font-weight: bold;
+      color: #166534;
+    }
+    .streak {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: white;
+      padding: 16px;
+      border-radius: 18px;
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 18px;
+    }
+    .reward {
+      background: #fef3c7;
+      padding: 14px;
+      border-radius: 14px;
+      margin: 8px 0;
+      font-size: 15px;
+    }
+
+    .hidden { display: none; }
+
+    /* Media Query para móviles */
+    @media (max-width: 600px) {
+      .card {
+        padding: 22px 18px;
+      }
+      h1 { font-size: 1.9em; }
+      input, button:not(.nav-btn) {
+        padding: 12px 14px;
+        font-size: 15.5px;
+      }
+      .big-button {
+        padding: 16px;
+        font-size: 16.5px;
+      }
+      .nav-btn {
+        padding: 12px 8px;
+        font-size: 14.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚭 Libre de Humo</h1>
+    <p class="subtitle">Tu camino a la libertad</p>
+
+    <div class="nav">
+      <button class="nav-btn active" onclick="showSection(1)">📝 Registro</button>
+      <button class="nav-btn" onclick="showSection(2)">📊 Progreso</button>
+      <button class="nav-btn" onclick="showSection(3)">⚙️ Ajustes</button>
+    </div>
+
+    <!-- REGISTRO -->
+    <div id="section1" class="card">
+      <h2>Registro Diario</h2>
+      <label>Fecha</label>
+      <input type="date" id="date">
+
+      <button class="big-button" onclick="saveZero()">✅ Hoy no fumé nada</button>
+
+      <label>¿Cuántos cigarros fumaste?</label>
+      <input type="number" id="cigars" placeholder="0" min="0">
+
+      <button onclick="saveDay()">💾 Guardar Registro</button>
+    </div>
+
+    <!-- PROGRESO -->
+    <div id="section2" class="card hidden">
+      <div class="streak" id="streak">🔥 Racha: 0 días</div>
+      
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;" id="stats"></div>
+      
+      <canvas id="progressChart" height="220"></canvas>
+      
+      <h2 style="margin-top:20px;">Recompensas</h2>
+      <div id="rewards"></div>
+      
+      <h2 style="margin-top:20px;">Historial</h2>
+      <div id="history"></div>
+    </div>
+
+    <!-- CONFIGURACIÓN -->
+    <div id="section3" class="card hidden">
+      <h2>Configuración</h2>
+      
+      <label>Cigarros diarios antes:</label>
+      <input type="number" id="baseline" value="20">
+
+      <label>Precio del paquete (€):</label>
+      <input type="number" id="packPrice" value="5" step="0.1">
+
+      <label>Fecha para dejar de fumar:</label>
+      <input type="date" id="goalDate">
+
+      <button onclick="saveConfig()">💾 Guardar Configuración</button>
+      <button onclick="exportData()" style="margin-top:8px;">📤 Exportar Datos</button>
+      <button onclick="clearData()" style="background:#ef4444; margin-top:8px;">🗑️ Borrar Todo</button>
+    </div>
+  </div>
+
+  <script>
+    let data = JSON.parse(localStorage.getItem('quitSmokingData')) || [];
+    let baseline = parseInt(localStorage.getItem('baseline')) || 20;
+    let packPrice = parseFloat(localStorage.getItem('packPrice')) || 5;
+    let goalDate = localStorage.getItem('quitGoalDate');
+
+    document.getElementById('baseline').value = baseline;
+    document.getElementById('packPrice').value = packPrice;
+    if (goalDate) document.getElementById('goalDate').value = goalDate;
+
+    function showSection(n) {
+      document.querySelectorAll('.card').forEach(card => card.classList.add('hidden'));
+      document.getElementById(`section${n}`).classList.remove('hidden');
+      
+      document.querySelectorAll('.nav-btn').forEach((btn, i) => {
+        btn.classList.toggle('active', i === n-1);
+      });
+      
+      if (n === 2) updateUI();
+    }
+
+    function saveConfig() {
+      baseline = parseInt(document.getElementById('baseline').value) || 20;
+      packPrice = parseFloat(document.getElementById('packPrice').value) || 5;
+      goalDate = document.getElementById('goalDate').value;
+      
+      localStorage.setItem('baseline', baseline);
+      localStorage.setItem('packPrice', packPrice);
+      if (goalDate) localStorage.setItem('quitGoalDate', goalDate);
+      
+      alert("✅ Guardado");
+      showSection(2);
+    }
+
+    function saveDay() {
+      const date = document.getElementById('date').value || new Date().toISOString().split('T')[0];
+      const cigars = parseInt(document.getElementById('cigars').value) || 0;
+
+      data = data.filter(d => d.date !== date);
+      data.push({ date, cigars });
+      localStorage.setItem('quitSmokingData', JSON.stringify(data));
+      
+      alert("¡Guardado! 💪");
+      document.getElementById('cigars').value = '';
+      showSection(2);
+    }
+
+    function saveZero() {
+      document.getElementById('cigars').value = 0;
+      saveDay();
+    }
+
+    function calculateStreak() {
+      if (data.length === 0) return 0;
+      data.sort((a,b) => a.date.localeCompare(b.date));
+      let streak = 0;
+      let current = new Date();
+      for (let i = data.length - 1; i >= 0; i--) {
+        const diff = Math.floor((current - new Date(data[i].date)) / 86400000);
+        if (diff > streak + 2) break;
+        if (data[i].cigars <= baseline * 0.6) streak++;
+        else break;
+      }
+      return streak;
+    }
+
+    function updateUI() {
+      data.sort((a,b) => a.date.localeCompare(b.date));
+      const streak = calculateStreak();
+      document.getElementById('streak').innerHTML = `🔥 Racha: ${streak} días mejorando`;
+
+      let totalSpent = 0, totalSaved = 0;
+      data.forEach(d => {
+        totalSpent += (d.cigars / 20) * packPrice;
+        totalSaved += Math.max(0, ((baseline - d.cigars) / 20) * packPrice);
+      });
+
+      const totalCigars = data.reduce((sum, d) => sum + d.cigars, 0);
+      const avgCigars = data.length ? (totalCigars / data.length).toFixed(1) : 0;
+
+      document.getElementById('stats').innerHTML = `
+        <div class="stat"><div class="number">${totalCigars}</div><small>Total</small></div>
+        <div class="stat"><div class="number">${avgCigars}</div><small>Promedio</small></div>
+        <div class="stat"><div class="number">€${totalSpent.toFixed(2)}</div><small>Gastado</small></div>
+        <div class="stat"><div class="number">€${totalSaved.toFixed(2)}</div><small>Ahorro</small></div>
+      `;
+
+      const rewardsList = [
+        { days: 7, text: "🎉 Primera semana" },
+        { days: 14, text: "🔥 2 semanas" },
+        { days: 30, text: "🏆 Un mes" }
+      ];
+      let rewardsHTML = '';
+      rewardsList.forEach(r => {
+        if (streak >= r.days) rewardsHTML += `<div class="reward">${r.text}</div>`;
+      });
+      document.getElementById('rewards').innerHTML = rewardsHTML || '<p>Aún sin recompensas</p>';
+
+      let historyHTML = '';
+      data.slice(-7).reverse().forEach(d => {
+        historyHTML += `<p><strong>${d.date}</strong>: ${d.cigars} cigarros</p>`;
+      });
+      document.getElementById('history').innerHTML = historyHTML || '<p>Sin registros</p>';
+
+      renderChart();
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById('progressChart');
+      if (window.myChart) window.myChart.destroy();
+      
+      window.myChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: data.map(d => d.date.slice(5)),
+          datasets: [{
+            label: 'Cigarros',
+            data: data.map(d => d.cigars),
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.3)',
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: true }
+      });
+    }
+
+    function exportData() {
+      const obj = { baseline, packPrice, goalDate, records: data };
+      const json = JSON.stringify(obj, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'progreso-libre-de-humo.json';
+      a.click();
+    }
+
+    function clearData() {
+      if (confirm("¿Borrar todos los datos?")) {
+        localStorage.clear();
+        location.reload();
+      }
+    }
+
+    document.getElementById('date').value = new Date().toISOString().split('T')[0];
+    window.onload = () => showSection(1);
+  </script>
+</body>
+</html>
